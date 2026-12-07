@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "solasai_fabric_agent",
+  "version": "${version}",
+  "name": "SolasAI Fabric Agent",
+  "description": "Ctrl+Tab to assign a Minecraft objective to AI control, Esc+Tab to stop.",
+  "authors": [
+    "SolasAI"
+  ],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "icon": "icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.solasai.fabricagent.SolasAIFabricAgent"
+    ],
+    "client": [
+      "com.solasai.fabricagent.client.SolasAIFabricAgentClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/ai.py": {
+      "maxDuration": 30,
+      "includeFiles": "solasai/**"
+    },
+    "api/index.js": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/api/ai/:path*", "destination": "/api/ai" },
+    { "source": "/(.*)", "destination": "/api/index" }
+  ]
+}

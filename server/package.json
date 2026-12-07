@@ -1,0 +1,18 @@
+{
+  "name": "solasai-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SolasAI backend for Vercel: TurboWarp chat, Minecraft agent endpoints and the SolasGPT model API",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vercel dev",
+    "test": "node --test tests/*.test.js && python -m unittest discover -s tests"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

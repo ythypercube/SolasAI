@@ -1,0 +1,4 @@
+# Training and exporting the model (the deployed server only needs numpy + Flask)
+torch>=2.2
+numpy>=2.0
+Flask>=3.0,<4

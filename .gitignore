@@ -1,68 +1,47 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
 .venv/
 venv/
-ENV/
-env/
 *.egg-info/
-dist/
-build/
-
-# Model checkpoints
-*.pt
-*.pth
-*.ckpt
-*.old
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# Logs
-*.log
-backend.log
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Env files
-.env
-
-# Gradle
-.gradle/
-build/
-*.jar
-!gradle-wrapper.jar
 
 # Node
 node_modules/
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
 
-# Minecraft
-libraries/
-versions/
-MinecraftServer/
-run/
+# Env files (copy server/.env.example to server/.env)
+.env
+.env.local
 
-# Data files
-*.json
-!package.json
-!package-lock.json
-!tsconfig.json
-!render.yaml
-!settings.json
+# Vercel
+.vercel/
 
-# Temporary
-*.tmp
-*.temp
-cache/
+# Logs and runtime data
+*.log
+server/data/
+.run-logs/
+
+# Trained weights: only the SolasGPT checkpoint is versioned
+*.pt
+!ai/models/model_checkpoint.pt
+
+# Fabric mod build output and local Minecraft install files
+ai/clients/fabric-mc-ai-agent/.gradle/
+ai/clients/fabric-mc-ai-agent/build/
+ai/clients/fabric-mc-ai-agent/run/
+ai/clients/fabric-mc-ai-agent/libraries/
+ai/clients/fabric-mc-ai-agent/versions/
+ai/clients/fabric-mc-ai-agent/MinecraftServer/
+ai/clients/fabric-mc-ai-agent/minecraft_data/
+*.jar
+!gradle-wrapper.jar
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Player observation data collected at runtime
+ai/datasets/minecraft/player_behavior.json
