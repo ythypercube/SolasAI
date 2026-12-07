@@ -2,7 +2,7 @@
 # Local helpers for SolasGPT.sb3, which talks to http://localhost:8797 (chat) and
 # http://localhost:8900 (robot bridge).
 #
-#   SOLASGPT_URL=https://your-project.vercel.app/api/ai ./run_robot_stack.sh
+#   SOLASGPT_URL=https://solasai-nine.vercel.app/api/ai ./run_robot_stack.sh
 #
 # The chat backend on :8797 is server/src/app.js; the model itself runs on Vercel.
 set -euo pipefail
@@ -10,7 +10,7 @@ set -euo pipefail
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 SERVER_DIR="$HERE/../../../server"
 
-: "${SOLASGPT_URL:?Set SOLASGPT_URL to your deployment's model API, e.g. https://your-project.vercel.app/api/ai}"
+: "${SOLASGPT_URL:?Set SOLASGPT_URL to your deployment's model API, e.g. https://solasai-nine.vercel.app/api/ai}"
 export SOLASGPT_URL
 
 PIDS=()

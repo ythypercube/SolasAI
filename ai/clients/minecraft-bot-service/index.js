@@ -108,8 +108,8 @@ const SOLASAI_SPEAK_SCRIPT = process.env.SOLASAI_SPEAK_SCRIPT
   || path.join(__dirname, '..', 'turbowarp', 'solasai_speak.py');
 
 const PORT = Number(process.env.BOT_SERVICE_PORT || 8789);
-// The SolasAI server (server/ deployed on Vercel). Locally, `vercel dev` listens on :3000.
-const DEFAULT_BACKEND_URL = process.env.MC_AGENT_URL || 'http://127.0.0.1:3000/mc-agent';
+// The deployed SolasAI server (server/ on Vercel); override with MC_AGENT_URL.
+const DEFAULT_BACKEND_URL = process.env.MC_AGENT_URL || 'https://solasai-nine.vercel.app/mc-agent';
 const DEFAULT_BOT_USERNAME = process.env.DEFAULT_BOT_USERNAME || 'SolasAIBot';
 const DEFAULT_BOT_AUTH = process.env.DEFAULT_BOT_AUTH || 'offline';
 

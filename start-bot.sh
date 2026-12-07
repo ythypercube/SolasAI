@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts the SolasAI Minecraft bot service on this PC and opens its control page.
 # Configure the backend in ai/clients/minecraft-bot-service/.env (see .env.example)
-# or pass MC_AGENT_URL=https://<project>.vercel.app/mc-agent ./start-bot.sh
+# or pass MC_AGENT_URL=<other-url>/mc-agent ./start-bot.sh
 set -euo pipefail
 
 DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/ai/clients/minecraft-bot-service"
@@ -18,7 +18,7 @@ fi
 PORT="${BOT_SERVICE_PORT:-8789}"
 URL="http://127.0.0.1:${PORT}"
 echo "SolasAI bot service: $URL"
-echo "Backend (/mc-agent): ${MC_AGENT_URL:-http://127.0.0.1:3000/mc-agent (default; set MC_AGENT_URL)}"
+echo "Backend (/mc-agent): ${MC_AGENT_URL:-https://solasai-nine.vercel.app/mc-agent (default; override with MC_AGENT_URL)}"
 echo "Press Ctrl+C to stop."
 
 # Open the control page once the service answers.

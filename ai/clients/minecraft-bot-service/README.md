@@ -7,7 +7,7 @@ A mineflayer bot that joins a Minecraft server and follows an objective, asking 
 From the repo root:
 
 ```bash
-cp ai/clients/minecraft-bot-service/.env.example ai/clients/minecraft-bot-service/.env   # set MC_AGENT_URL
+cp ai/clients/minecraft-bot-service/.env.example ai/clients/minecraft-bot-service/.env   # optional, only to change settings
 ./start-bot.sh
 ```
 
@@ -17,7 +17,7 @@ This installs dependencies on first run, starts the service on `http://127.0.0.1
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `MC_AGENT_URL` | `http://127.0.0.1:3000/mc-agent` | SolasAI server `/mc-agent` URL (chat replies use the same host's `/chat`) |
+| `MC_AGENT_URL` | `https://solasai-nine.vercel.app/mc-agent` | SolasAI server `/mc-agent` URL (chat replies use the same host's `/chat`) |
 | `BOT_SERVICE_PORT` | `8789` | Port of this service |
 | `DEFAULT_BOT_USERNAME` | `SolasAIBot` | Bot name |
 | `DEFAULT_BOT_AUTH` | `offline` | `offline` or `microsoft` |

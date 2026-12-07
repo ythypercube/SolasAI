@@ -19,7 +19,7 @@ The mod talks to the SolasAI server (`server/` in this repo, deployed on Vercel)
 
 Point it at your deployment when launching Minecraft:
 
-- `-Dsolasai.backend.endpoint=https://<your-project>.vercel.app/mc-agent`
+- `-Dsolasai.backend.endpoint=https://solasai-nine.vercel.app/mc-agent`
 
 (The built-in default endpoint is a placeholder from an old host; always override it or change `DEFAULT_ENDPOINT` in `AiServiceClient.java`.)
 

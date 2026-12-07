@@ -22,7 +22,7 @@ TurboWarp / Minecraft clients ──► Vercel (server/)
 
 1. Import the repo in Vercel and set **Root Directory** to `server`. `vercel.json` sets the framework to "Other" (plain functions), so leave the preset alone; if Vercel auto-picked Flask/Express, switch it to Other in Settings → Build & Development.
 2. Optionally set environment variables from [server/.env.example](server/.env.example) (rate limits, `API_KEYS`, ...).
-3. Deploy. The Python model API is at `https://<project>.vercel.app/api/ai/*`; everything else goes to the Node backend. Nothing needs to run on localhost.
+3. Deploy. The Python model API is at `https://solasai-nine.vercel.app/api/ai/*`; everything else goes to the Node backend. Nothing needs to run on localhost.
 
 If *Deployment Protection* is on, enable "Protection Bypass for Automation" so the Node function can call the Python function (the secret is picked up automatically as `VERCEL_AUTOMATION_BYPASS_SECRET`).
 
@@ -66,4 +66,4 @@ python -m unittest discover -s ai/tests         # NumPy runtime vs. PyTorch chec
 * `fabric-mc-ai-agent/` – Fabric mod that sends game state to `/mc-agent`.
 * `litematic-build-service/` – helper service for Litematica schematics (used by the redstone/build endpoints; set `LITEMATIC_BUILD_SERVICE_URL`).
 * `turbowarp/` – the `SolasGPT.sb3` TurboWarp project, its generator, and the optional robot bridge. The `.sb3` talks to `http://localhost:8797` (chat) and `:8900` (robot); `run_robot_stack.sh` starts those locally against your deployed model API. To point a freshly built project at Vercel instead:
-  `SOLAS_BACKEND_URL=https://<project>.vercel.app/chat-plain SOLAS_FEEDBACK_URL=https://<project>.vercel.app/feedback SOLAS_SB3_OUT=SolasGPT.sb3 python build_sb3.py`
+  `SOLAS_BACKEND_URL=https://solasai-nine.vercel.app/chat-plain SOLAS_FEEDBACK_URL=https://solasai-nine.vercel.app/feedback SOLAS_SB3_OUT=SolasGPT.sb3 python build_sb3.py`
