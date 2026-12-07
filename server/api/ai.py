@@ -1,17 +1,21 @@
 """Vercel Python function serving the SolasAI model.
 
-Routes (all under /api/ai):
+Routes (all under /api/ai, see the rewrites in vercel.json):
   GET  /health      model status
   POST /chat        {"sessionId", "message", "history"?}  ->  {"ok", "reply", "sessionId"}
   POST /chat-plain  same body, plain-text reply
   POST /reset       {"sessionId"}
   POST /feedback    {"sessionId", "message", "reply", "rating", "improvement"?}
+
+The route is read from the `action` query parameter (set by the rewrite) or, failing
+that, from the last segment of the request path.
 """
 
+import json
 import os
 import sys
-
-from flask import Flask, jsonify, request
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import parse_qs, urlparse
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
@@ -19,14 +23,19 @@ from solasai import Engine  # noqa: E402
 
 MAX_MESSAGE_LENGTH = int(os.getenv('MAX_MESSAGE_LENGTH', '7000'))
 MAX_SESSION_ID_LENGTH = int(os.getenv('MAX_SESSION_ID_LENGTH', '128'))
+MAX_BODY_BYTES = 1_000_000
 
-app = Flask(__name__)
 engine = Engine()
 
+Response = tuple[int, str, bytes]
 
-def _body() -> dict:
-    data = request.get_json(silent=True)
-    return data if isinstance(data, dict) else {}
+
+def _json(status: int, payload: dict) -> Response:
+    return status, 'application/json', json.dumps(payload).encode()
+
+
+def _text(status: int, text: str) -> Response:
+    return status, 'text/plain; charset=utf-8', text.encode()
 
 
 def _session_id(data: dict) -> str:
@@ -52,53 +61,38 @@ def _validate(data: dict) -> tuple[str, str, str | None]:
     return session_id, message, None
 
 
-@app.get('/api/ai/health')
-def health():
-    config = engine.model.config
-    return jsonify({
-        'ok': True,
-        'model': 'solasgpt',
-        'layers': config['num_layers'],
-        'embedDim': config['embed_dim'],
-        'blockSize': config['block_size'],
-        'knowledgePairs': len(engine.knowledge.pairs),
-    })
+def dispatch(method: str, action: str, data: dict) -> Response:
+    if action == 'health' and method == 'GET':
+        config = engine.model.config
+        return _json(200, {
+            'ok': True,
+            'model': 'solasgpt',
+            'layers': config['num_layers'],
+            'embedDim': config['embed_dim'],
+            'blockSize': config['block_size'],
+            'knowledgePairs': len(engine.knowledge.pairs),
+        })
 
+    if method != 'POST' or action not in {'chat', 'chat-plain', 'reset', 'feedback'}:
+        return _json(404, {'ok': False, 'error': 'not found'})
 
-@app.post('/api/ai/chat')
-def chat():
-    data = _body()
-    session_id, message, error = _validate(data)
-    if error:
-        return jsonify({'ok': False, 'error': error}), 400
-    reply = engine.chat(session_id, message, _history(data))
-    return jsonify({'ok': True, 'reply': reply, 'sessionId': session_id})
+    if action in {'chat', 'chat-plain'}:
+        session_id, message, error = _validate(data)
+        if error:
+            return _text(400, f'ERROR: {error}') if action == 'chat-plain' else _json(400, {'ok': False, 'error': error})
+        reply = engine.chat(session_id, message, _history(data))
+        if action == 'chat-plain':
+            return _text(200, reply)
+        return _json(200, {'ok': True, 'reply': reply, 'sessionId': session_id})
 
+    session_id = _session_id(data)
+    if action == 'reset':
+        engine.reset(session_id)
+        return _json(200, {'ok': True, 'sessionId': session_id})
 
-@app.post('/api/ai/chat-plain')
-def chat_plain():
-    data = _body()
-    session_id, message, error = _validate(data)
-    if error:
-        return f'ERROR: {error}', 400, {'Content-Type': 'text/plain; charset=utf-8'}
-    reply = engine.chat(session_id, message, _history(data))
-    return reply, 200, {'Content-Type': 'text/plain; charset=utf-8'}
-
-
-@app.post('/api/ai/reset')
-def reset():
-    session_id = _session_id(_body())
-    engine.reset(session_id)
-    return jsonify({'ok': True, 'sessionId': session_id})
-
-
-@app.post('/api/ai/feedback')
-def feedback():
-    data = _body()
     rating = str(data.get('rating', '')).strip()
     if not rating:
-        return jsonify({'ok': False, 'error': 'rating is required'}), 400
-    session_id = _session_id(data)
+        return _json(400, {'ok': False, 'error': 'rating is required'})
     result = engine.feedback(
         session_id,
         str(data.get('message', '')).strip(),
@@ -106,4 +100,39 @@ def feedback():
         rating,
         str(data.get('improvement', '')).strip(),
     )
-    return jsonify({'ok': True, 'sessionId': session_id, **result})
+    return _json(200, {'ok': True, 'sessionId': session_id, **result})
+
+
+class handler(BaseHTTPRequestHandler):
+    """Entry point Vercel invokes for every request to /api/ai/*."""
+
+    def _handle(self, method: str) -> None:
+        parsed = urlparse(self.path)
+        action = parse_qs(parsed.query).get('action', [''])[0] or parsed.path.rstrip('/').rsplit('/', 1)[-1]
+
+        data: dict = {}
+        if method == 'POST':
+            length = int(self.headers.get('Content-Length') or 0)
+            if length > MAX_BODY_BYTES:
+                status, content_type, body = _json(413, {'ok': False, 'error': 'request body too large'})
+                return self._send(status, content_type, body)
+            try:
+                parsed_body = json.loads(self.rfile.read(length) or b'{}')
+                data = parsed_body if isinstance(parsed_body, dict) else {}
+            except ValueError:
+                data = {}
+
+        self._send(*dispatch(method, action, data))
+
+    def _send(self, status: int, content_type: str, body: bytes) -> None:
+        self.send_response(status)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        self._handle('GET')
+
+    def do_POST(self):
+        self._handle('POST')

@@ -20,13 +20,13 @@ TurboWarp / Minecraft clients ──► Vercel (server/)
 
 ## Deploy to Vercel
 
-1. Import the repo in Vercel and set **Root Directory** to `server`.
+1. Import the repo in Vercel and set **Root Directory** to `server`. `vercel.json` sets the framework to "Other" (plain functions), so leave the preset alone; if Vercel auto-picked Flask/Express, switch it to Other in Settings → Build & Development.
 2. Optionally set environment variables from [server/.env.example](server/.env.example) (rate limits, `API_KEYS`, ...).
 3. Deploy. The Python model API is at `https://<project>.vercel.app/api/ai/*`; everything else goes to the Node backend. Nothing needs to run on localhost.
 
 If *Deployment Protection* is on, enable "Protection Bypass for Automation" so the Node function can call the Python function (the secret is picked up automatically as `VERCEL_AUTOMATION_BYPASS_SECRET`).
 
-Run the whole deployment locally with the Vercel CLI: `cd server && npm install && npx vercel dev` (serves on `:3000`).
+Run the whole deployment locally with the Vercel CLI: `cd server && npm install && npx vercel dev` (serves on `:3000`; requires `vercel login`).
 
 ### Endpoints
 
@@ -56,7 +56,7 @@ Datasets (`ai/datasets/`) are `[CHAT]` / `[CODE]` / `[MINECRAFT]` tagged `User:`
 ## Tests
 
 ```bash
-cd server && npm install && npm test            # Node wiring + Python engine/API tests (needs Flask, numpy)
+cd server && npm install && npm test            # Node wiring + Python engine/API tests (Python side only needs numpy)
 python -m unittest discover -s ai/tests         # NumPy runtime vs. PyTorch checkpoint (needs torch)
 ```
 

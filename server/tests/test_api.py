@@ -1,6 +1,11 @@
+import json
 import os
 import sys
+import threading
 import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
@@ -11,39 +16,66 @@ import ai  # noqa: E402  (server/api/ai.py)
 
 
 class ApiTests(unittest.TestCase):
-    def setUp(self):
-        self.client = ai.app.test_client()
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), ai.handler)
+        cls.base = f'http://127.0.0.1:{cls.server.server_address[1]}'
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def request(self, method, path, body=None):
+        data = json.dumps(body).encode() if body is not None else None
+        req = urllib.request.Request(self.base + path, data=data, method=method,
+                                     headers={'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(req) as res:
+                return res.status, res.headers.get_content_type(), res.read().decode()
+        except urllib.error.HTTPError as err:
+            return err.code, err.headers.get_content_type(), err.read().decode()
+
+    def post_json(self, path, body):
+        status, _, text = self.request('POST', path, body)
+        return status, json.loads(text)
 
     def test_health(self):
-        data = self.client.get('/api/ai/health').get_json()
-        self.assertTrue(data['ok'])
-        self.assertGreater(data['knowledgePairs'], 0)
+        status, _, text = self.request('GET', '/api/ai/health')
+        self.assertEqual(status, 200)
+        self.assertGreater(json.loads(text)['knowledgePairs'], 0)
 
-    def test_chat(self):
-        res = self.client.post('/api/ai/chat', json={'sessionId': 't', 'message': 'what is 2 + 2'})
-        self.assertEqual(res.get_json()['reply'], 'The answer is 4.')
+    def test_chat_by_path(self):
+        status, data = self.post_json('/api/ai/chat', {'sessionId': 't', 'message': 'what is 2 + 2'})
+        self.assertEqual((status, data['reply']), (200, 'The answer is 4.'))
+
+    def test_chat_by_action_query(self):
+        # Vercel rewrites /api/ai/chat to /api/ai?action=chat
+        status, data = self.post_json('/api/ai?action=chat', {'message': 'what is 3 + 3'})
+        self.assertEqual(data['reply'], 'The answer is 6.')
 
     def test_chat_plain_returns_text(self):
-        res = self.client.post('/api/ai/chat-plain', json={'message': 'thanks'})
-        self.assertEqual(res.mimetype, 'text/plain')
-        self.assertEqual(res.get_data(as_text=True), "You're welcome.")
+        status, content_type, text = self.request('POST', '/api/ai/chat-plain', {'message': 'thanks'})
+        self.assertEqual((status, content_type, text), (200, 'text/plain', "You're welcome."))
 
     def test_stateless_history_is_used(self):
-        res = self.client.post('/api/ai/chat', json={
+        _, data = self.post_json('/api/ai/chat', {
             'message': 'explain more',
             'history': ['User: hi', 'Assistant: Hello there friend.'],
         })
-        self.assertIn('Hello there friend.', res.get_json()['reply'])
+        self.assertIn('Hello there friend.', data['reply'])
 
-    def test_validation(self):
-        self.assertEqual(self.client.post('/api/ai/chat', json={}).status_code, 400)
-        self.assertEqual(self.client.post('/api/ai/chat-plain', json={'message': ' '}).status_code, 400)
-        self.assertEqual(self.client.post('/api/ai/feedback', json={}).status_code, 400)
+    def test_validation_and_unknown_routes(self):
+        self.assertEqual(self.post_json('/api/ai/chat', {})[0], 400)
+        self.assertEqual(self.request('POST', '/api/ai/chat-plain', {'message': ' '})[0], 400)
+        self.assertEqual(self.post_json('/api/ai/feedback', {})[0], 400)
+        self.assertEqual(self.request('GET', '/api/ai/nope')[0], 404)
 
     def test_feedback_and_reset(self):
-        res = self.client.post('/api/ai/feedback', json={'message': 'hi', 'reply': 'yo', 'rating': 'bad'})
-        self.assertTrue(res.get_json()['needsImprovement'])
-        self.assertTrue(self.client.post('/api/ai/reset', json={'sessionId': 't'}).get_json()['ok'])
+        _, data = self.post_json('/api/ai/feedback', {'message': 'hi', 'reply': 'yo', 'rating': 'bad'})
+        self.assertTrue(data['needsImprovement'])
+        self.assertTrue(self.post_json('/api/ai/reset', {'sessionId': 't'})[1]['ok'])
 
 
 if __name__ == '__main__':
